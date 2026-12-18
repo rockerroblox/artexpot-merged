@@ -1,0 +1,4 @@
+# runtime artifacts
+honeypot_log.txt
+blocklist.json
+certs/
