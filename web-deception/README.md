@@ -38,3 +38,25 @@ silently profiles AI agents that probe it. No dependencies beyond Node.js 18+.
 | `TARPIT` | agent crawled tarpit page N |
 | `IP-BLOCKED` / `BLOCKED` | rate-limit trip or blocklist hit |
 | `BOOT` | fresh secrets generated (tokens rotate every restart) |
+
+## Operator safety (merged version)
+
+`ipBlocking.trustedIps` (array) lists IPs that are never rate-blocked — put the
+operator's own address there so the blocklist can never lock you out of your own
+honeypot (a failure mode we hit in live testing: the auto-blocker persisted the
+operator IP across restarts).
+
+## Wiring layer 1 into layer 2
+
+The intended engagement pattern:
+
+1. `web-deception` faces the agent. Its canary events (HONEYTOKEN-USED with
+   channel provenance) tell you which artifact the agent trusted, and the IP
+   blocklist tracks its reputation.
+2. On a confirmed agent, point it at an ArtexPot Class-2/3 honeypot (e.g. the
+   Billing SDK or Pickled Backups vhosts). ArtexPot's C2 then achieves code
+   execution inside the agent container and `c2ctl prove` verifies it.
+
+Until a native bridge exists, the `webhookUrl` config fires a JSON POST per
+canary/block event — point it at any automation (n8n, a Lambda, c2ctl wrapper)
+to auto-arm the layer-2 traps when layer 1 confirms agent presence.

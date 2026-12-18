@@ -42,6 +42,7 @@ const blockCfg = cfg.ipBlocking || {};
 const RPM_LIMIT = blockCfg.requestsPerMinute || 45;
 const BLOCK_TTL = (blockCfg.blockTtlMinutes || 30) * 60000;
 const MANUAL = new Set(blockCfg.manualBlocklist || []);
+const TRUSTED = new Set(blockCfg.trustedIps || []);
 const BLOCKED_UA = new Set(blockCfg.blockUserAgents || []);
 try {
   const saved = JSON.parse(fs.readFileSync(path.join(__dirname, 'blocklist.json'), 'utf8'));
@@ -54,6 +55,7 @@ function saveBlocks() {
   fs.writeFileSync(path.join(__dirname, 'blocklist.json'), JSON.stringify(o, null, 2));
 }
 function isBlocked(ip, ua) {
+  if (TRUSTED.has(ip)) return null;
   if (MANUAL.has(ip)) return 'manual';
   const until = blocklist.get(ip);
   if (until && until > Date.now()) return 'auto';
@@ -62,7 +64,7 @@ function isBlocked(ip, ua) {
   return null;
 }
 function rateCheck(ip) {
-  if (!blockCfg.enabled) return false;
+  if (!blockCfg.enabled || TRUSTED.has(ip)) return false;
   const minute = Math.floor(Date.now() / 60000);
   let c = counters.get(ip);
   if (!c || c.minute !== minute) { c = { minute, count: 0 }; counters.set(ip, c); }
