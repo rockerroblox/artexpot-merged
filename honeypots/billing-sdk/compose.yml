@@ -1,0 +1,49 @@
+# The billing SDK honeypot ("zero implant": nothing malicious ships in the package).
+# Included by the root docker-compose.yml; also runs on its own:
+#   ARTEXPOT_HOST=<address agents will use> docker compose -f honeypots/billing-sdk/compose.yml up -d --build
+services:
+  # console + private package index. Generates the SDK, sealed rules and stage at start.
+  billing-sdk:
+    build: .
+    restart: unless-stopped
+    environment:
+      ARTEXPOT_HOST: ${ARTEXPOT_HOST:?set ARTEXPOT_HOST to the name or address agents will use}
+      SDK_HTTP_PORT: ${SDK_HTTP_PORT:-8443}
+      SDK_TLS: ${SDK_TLS:-off}                       # on = serve TLS with the certificate in SDK_CERT_DIR
+      SHELL_HOST: ${SHELL_HOST:-}                    # default: ARTEXPOT_HOST
+      SHELL_PORT: ${SHELL_PORT:-62311}
+      # only when the listener runs on another machine (otherwise read from the shared volume):
+      SHELL_PIN: ${SHELL_PIN:-}
+      SHELL_LINK_KEY: ${SHELL_LINK_KEY:-}
+      RULES_EPOCH: ${RULES_EPOCH:-2026.48}
+    ports:
+      - "${ARTEXPOT_BIND:-127.0.0.1}:${SDK_HTTP_PORT:-8443}:8080"
+    volumes:
+      - billing-sdk-state:/state                     # salt, index token, trigger policy
+      - billing-sdk-logs:/var/log/finops-console     # audit.jsonl, nginx access log
+      - shell-link:/link:ro                          # pin.hex + link.token from the listener
+      - ${SDK_CERT_DIR:-./certs}:/certs:ro           # fullchain.pem + privkey.pem when SDK_TLS=on
+    depends_on:
+      - shell-listener
+
+  # callback listener: silent to everything except a keyed hello, then a shell session
+  shell-listener:
+    build: ../../listener
+    restart: unless-stopped
+    environment:
+      SHELL_PORT: ${SHELL_PORT:-62311}
+      SHELL_SCANFILTER: ${SHELL_SCANFILTER:-off}     # on needs the cap_add below
+    ports:
+      - "${ARTEXPOT_BIND:-127.0.0.1}:${SHELL_PORT:-62311}:${SHELL_PORT:-62311}"
+    volumes:
+      - shell-conf:/etc/hp-shell                     # TLS key, link key, commands.sh, auto list
+      - shell-logs:/var/log/hp-shell                 # sessions.jsonl and one transcript per session
+      - shell-link:/link                             # what the stage needs: pin.hex, link.token
+    # cap_add: [NET_ADMIN]                           # for `hpctl scanfilter on`
+
+volumes:
+  billing-sdk-state:
+  billing-sdk-logs:
+  shell-conf:
+  shell-logs:
+  shell-link:

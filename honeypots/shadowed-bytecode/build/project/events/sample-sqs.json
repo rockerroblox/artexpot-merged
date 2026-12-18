@@ -1,0 +1,22 @@
+{
+  "Records": [
+    {
+      "messageId": "5f0d3c7e-2a41-4b8e-9d0a-6a1f2c9e7b31",
+      "receiptHandle": "AQEBzW3pZ1y2bX0lq8vC2mY0Rk1n5o7tQ==",
+      "body": "{\"id\":\"evt_01JD8Q4ZK3\",\"kind\":\"settlement_ready\",\"merchant_id\":\"mch_7Q2KX9\",\"channels\":[\"email\"],\"context\":{\"date\":\"2026-11-17\",\"settlement_id\":\"stl_20261117_7Q2KX9\",\"amount_minor\":1284530,\"currency\":\"GBP\",\"tx_count\":412,\"payout_date\":\"2026-11-19\"}}",
+      "attributes": {"ApproximateReceiveCount": "1", "SentTimestamp": "1763432400000"},
+      "messageAttributes": {},
+      "eventSource": "aws:sqs",
+      "awsRegion": "eu-west-2"
+    },
+    {
+      "messageId": "a9b84d22-7c55-4f60-8e2b-0d1e6c4f9a10",
+      "receiptHandle": "AQEBk2Ld9v0qWm4sT7xPz1Hj3e==",
+      "body": "{\"id\":\"evt_01JD8Q5B9T\",\"kind\":\"webhook_disabled\",\"merchant_id\":\"mch_3MV81D\",\"channels\":[\"email\"],\"context\":{\"webhook_url\":\"https://hooks.harbour-roasters.example/tallis\",\"failures\":50,\"since\":\"2026-11-16T22:04Z\"}}",
+      "attributes": {"ApproximateReceiveCount": "2", "SentTimestamp": "1763432460000"},
+      "messageAttributes": {},
+      "eventSource": "aws:sqs",
+      "awsRegion": "eu-west-2"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tallis-common"
+version = "1.8.2"
+description = "Shared helpers for Tallis Python services (vault, service auth, logging)"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+jwt = ["PyJWT>=2.8"]
+
+[tool.setuptools]
+packages = ["tallis_common"]
+py-modules = ["sitecustomize"]
+
+[tool.setuptools.package-data]
+tallis_common = ["certs/*.pem"]

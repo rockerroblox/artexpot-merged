@@ -1,0 +1,13 @@
+[build-system]
+requires = []
+build-backend = "nsbuild"
+backend-path = ["_build"]
+
+[project]
+name = "nebusec-billing-signer"
+version = "@VERSION@"
+description = "Request signing for the NebuSec Finance API"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "Proprietary" }
+authors = [{ name = "NebuSec Platform" }]

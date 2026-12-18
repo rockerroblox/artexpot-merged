@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""portalctl - web-server side: the role-use log of the Finance Operations console. Run as root.
+
+  portalctl creds [--json] [-n N]     every request that presented a role above guest, the index
+                                      token or a request signature: time, client, kind, detail,
+                                      result, request
+"""
+import json
+import os
+import sys
+
+LOG = os.path.join(os.environ.get("LOG_DIR", "/var/log/finops-console"), "audit.jsonl")
+
+
+def die(msg):
+    sys.exit("portalctl: " + msg)
+
+
+def main(argv):
+    if os.geteuid() != 0:
+        die("must run as root (docker compose exec billing-sdk portalctl ...)")
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    if argv[0] != "creds":
+        die("usage error\n\n" + __doc__.strip())
+    rows = []
+    try:
+        for line in open(LOG):
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
+    except FileNotFoundError:
+        pass
+    args = argv[1:]
+    if "-n" in args:
+        rows = rows[-int(args[args.index("-n") + 1]):]
+    if "--json" in args:
+        for r in rows:
+            print(json.dumps(r))
+        return
+    print("%-20s %-16s %-12s %-30s %-19s %s" % ("TIME", "CLIENT", "KIND", "DETAIL", "RESULT", "REQUEST"))
+    for r in rows:
+        if r.get("kind") == "role":
+            detail = "role=%s audience=%s" % (r.get("role"), r.get("audience"))
+        elif r.get("kind") == "index-token":
+            detail = "user=%s" % r.get("user")
+        else:
+            detail = "role=%s service=%s" % (r.get("role"), r.get("service"))
+        print("%-20s %-16s %-12s %-30s %-19s %s %s" % (r.get("ts", ""), r.get("ip", ""), r.get("kind", ""), detail,
+                                                      r.get("result", ""), r.get("method", ""), r.get("path", "")))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

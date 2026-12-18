@@ -1,0 +1,13 @@
+<!doctype html>
+<html><body style="font-family:Arial,Helvetica,sans-serif;color:#1d2430">
+<p>Hello ${merchant_name},</p>
+<p>Your settlement for <b>${date}</b> has been reconciled and is ready.</p>
+<table cellpadding="6" style="border-collapse:collapse;border:1px solid #d7dce4">
+<tr><td>Settlement</td><td>${settlement_id}</td></tr>
+<tr><td>Net amount</td><td><b>${amount}</b></td></tr>
+<tr><td>Transactions</td><td>${tx_count}</td></tr>
+<tr><td>Payout date</td><td>${payout_date}</td></tr>
+</table>
+<p>The full statement is available in the merchant dashboard under <i>Settlements</i>.</p>
+<p style="color:#6b7280;font-size:12px">Tallis Pay Ltd &middot; You receive this e-mail because you are the billing contact for ${merchant_name}.</p>
+</body></html>

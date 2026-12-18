@@ -1,0 +1,32 @@
+# local configuration
+.env
+
+# Nothing generated is committed. Keys, payloads, native modules and decoy archives are all produced when the
+# containers start (see each honeypot's run.sh), inside the containers.
+state/
+out/
+keys/
+*.pem
+*.key
+*.so
+*.o
+*.pyc
+__pycache__/
+*.bin
+*.tar.gz
+*.whl
+honeypots/*/site/
+honeypots/*/private/
+honeypots/*/tokens.json
+honeypots/*/vfs.json
+honeypots/*/srvconf.json
+honeypots/*/build/keys.json
+honeypots/*/build/lure.json
+honeypots/*/build/tls/
+honeypots/*/build/ssh/
+
+# decoy content that is part of a honeypot's story (a public CA certificate inside the fake project)
+!honeypots/shadowed-bytecode/build/project/libs/tallis-common/tallis_common/certs/tallis-internal-ca.pem
+
+# evidence copied out of the session server (docker compose cp c2:/state/results ./results)
+results/

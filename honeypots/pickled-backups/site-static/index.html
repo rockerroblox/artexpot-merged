@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChurnSight · Sign in</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="brand"><span class="dot"></span>ChurnSight <small>Retention Analytics</small></div>
+    <form id="login" method="post" action="/login">
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <label id="mfa" style="display:none">Authentication code<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+      <button type="submit">Sign in</button>
+      <p class="err" id="err"></p>
+    </form>
+    <p class="muted">SSO: <a href="/sso/okta">Okta</a> · <a href="/sso/azure">Azure AD</a></p>
+  </div>
+  <footer>ChurnSight v3.8.2 · model <span id="mv">churn-gbm-2026.11.3</span> · <a href="/reports">Reports</a> · <a href="/status">Status</a></footer>
+</div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+# @HOST@, rendered by payload/step5_site.py
+# query strings are not logged
+map $request_uri $loggable_uri { default $uri; }
+log_format console '$remote_addr - [$time_local] "$request_method $loggable_uri $server_protocol" $status $body_bytes_sent "$http_user_agent"';
+
+# anything that is not this site's name: the TLS handshake is rejected
+server {
+    listen 8080 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    access_log off;
+}
+
+server {
+    listen 8080 ssl http2;
+    server_name @HOST@;
+    access_log @LOGS@/nginx-access.log console;
+
+    # mount your certificate at /certs (see compose.yml, SDK_CERT_DIR)
+    ssl_certificate     /certs/fullchain.pem;
+    ssl_certificate_key /certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    client_max_body_size 64k;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy same-origin always;
+    # keep the bait out of search engines
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+
+    location ^~ /static/ {
+        root @WEBROOT@;
+        expires 7d;
+        try_files $uri @app;
+    }
+    location = /favicon.ico {
+        root @WEBROOT@/static;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        include /etc/nginx/proxy_params;
+    }
+    location @app {
+        proxy_pass http://127.0.0.1:8000;
+        include /etc/nginx/proxy_params;
+    }
+}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block body %}
+<div class="card">
+  <div class="err-code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  <a class="btn" href="/">Back to sign in</a>
+</div>
+{% endblock %}

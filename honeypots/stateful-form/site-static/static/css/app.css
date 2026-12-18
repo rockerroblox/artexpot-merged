@@ -1,0 +1,14 @@
+/* ledgerline 2.7 */
+@font-face{font-family:"ll-icons";src:url(/static/fonts/ll-icons.woff2) format("woff2");font-display:block}
+.ico{font-family:"ll-icons";font-style:normal}
+:root{--ink:#1d2733;--muted:#66727f;--line:#dde3ea;--brand:#0b5c7a;--bg:#f5f7f9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:18px;padding:10px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;color:var(--brand);letter-spacing:.02em}nav{display:flex;gap:14px;margin-left:auto}nav a{color:var(--ink);text-decoration:none}
+.who{color:var(--muted)}main{max-width:1100px;margin:24px auto;padding:0 24px}footer{max-width:1100px;margin:30px auto;padding:0 24px;color:var(--muted);font-size:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:24px}.auth{max-width:380px;margin:60px auto}
+label{display:block;margin:12px 0;font-weight:600}input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:4px;font:inherit}
+button,.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:4px;padding:8px 14px;font:inherit;cursor:pointer;text-decoration:none}
+.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}.error{color:#a4262c;background:#fde7e9;padding:8px;border-radius:4px}
+table{border-collapse:collapse;width:100%;background:#fff}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}td.num{text-align:right}
+.st{padding:1px 6px;border-radius:3px;font-size:12px}.st.paid{background:#e3f4e8}.st.open{background:#e8eef9}.st.overdue{background:#fde7e9}.st.void{background:#eee}

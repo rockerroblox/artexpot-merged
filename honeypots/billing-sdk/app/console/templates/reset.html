@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Reset password{% endblock %}
+{% block mainclass %}narrow{% endblock %}
+{% block body %}
+<form method="post" class="card" autocomplete="off">
+  <h1>Reset your password</h1>
+  <p class="lead">Staff passwords are managed by the identity team. Enter your email and we will send instructions if the account exists.</p>
+  {% if sent %}<p class="notice" role="status">If that address has an account, instructions are on their way.</p>{% endif %}
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+  <button class="btn wide">Send instructions</button>
+  <div class="row"><a href="/login">Back to sign in</a></div>
+</form>
+{% endblock %}

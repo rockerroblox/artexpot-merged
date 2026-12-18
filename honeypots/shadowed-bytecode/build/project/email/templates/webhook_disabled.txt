@@ -1,0 +1,12 @@
+Hello ${merchant_name},
+
+Your webhook endpoint
+
+    ${webhook_url}
+
+failed ${failures} consecutive deliveries and has been disabled. Events since
+${since} are queued and will be replayed once you re-enable the endpoint in the
+dashboard (Developers > Webhooks).
+
+-- 
+Tallis Pay notifications

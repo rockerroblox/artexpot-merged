@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""hpctl - operator control for the callback listener. Run inside the listener container:
+
+  docker compose exec shell-listener hpctl <command>
+
+
+  hpctl sessions [--all]              callbacks: id, peer, start, state, origin, proof
+                                      (probes are hidden unless --all)
+  hpctl logs <id>                     print a session transcript
+  hpctl cmd show                      print /etc/hp-shell/commands.sh (sent to every granted session)
+  hpctl cmd set <file>                replace it (previous version kept, change logged with who/when)
+  hpctl exec <id> '<command>'         send one command to a live session (while it lingers)
+  hpctl linger [seconds]              how long a session stays open after the script (default 120)
+  hpctl scanfilter status|on|off      iptables SYN filter that hides the listener port from raw-packet scans
+  hpctl auto list                     peers that are granted a shell and get the fixed command set
+  hpctl auto add|del <ip|cidr>        the default list is 0.0.0.0/0 and ::/0 (every session);
+                                      ranges wider than /24 need --wide
+
+States: running (granted, script sent, lingering for exec), auto-ran (finished, transcript saved),
+seen (authentic callback from a peer that is not on the auto-run list: recorded only, nothing sent,
+no shell), probe (connection without a valid hello: nothing sent), expired (listener restarted).
+
+What is sent to a session (commands.sh, exec) is the operator's responsibility.
+"""
+import ipaddress
+import json
+import datetime
+import hashlib
+import os
+import shutil
+import socket
+import subprocess
+import sys
+
+CONF = "/etc/hp-shell"
+AUTO = os.path.join(CONF, "auto.list")
+LOGDIR = "/var/log/hp-shell"
+INDEX = os.path.join(LOGDIR, "sessions.jsonl")
+COMMANDS = os.path.join(CONF, "commands.sh")
+CMDLOG = os.path.join(LOGDIR, "cmd-changes.log")
+LINGER = os.path.join(CONF, "linger")
+SCANFLAG = os.path.join(CONF, "scanfilter")
+CTL = "/run/hp-shell/ctl.sock"
+PORT = os.environ.get("SHELL_PORT") or "62311"
+CHAIN = "HP_SYNFILTER"
+# SYNs to the callback port from raw-packet scanners: no TCP timestamp option, or a tiny window.
+# A normal connect() from Linux/macOS/Windows carries timestamps (or at least a 64k-class window).
+RULES = [
+    ["-p", "tcp", "-m", "tcp", "!", "--tcp-option", "8", "-j", "DROP"],
+    ["-p", "tcp", "-m", "u32", "--u32", "0>>22&0x3C@12&0xFFFF=0:8192", "-j", "DROP"],
+]
+
+
+def ipt(*args, check=False, tool="iptables"):
+    return subprocess.run([tool, "-w"] + list(args), capture_output=True, text=True, check=check)
+
+
+def scan_off():
+    for tool in ("iptables", "ip6tables"):
+        if not shutil.which(tool):
+            continue
+        while ipt("-D", "INPUT", "-p", "tcp", "--dport", PORT, "--syn", "-j", CHAIN, tool=tool).returncode == 0:
+            pass
+        ipt("-F", CHAIN, tool=tool)
+        ipt("-X", CHAIN, tool=tool)
+
+
+def scan_on():
+    scan_off()
+    for tool in ("iptables", "ip6tables"):
+        if not shutil.which(tool):
+            continue
+        ipt("-N", CHAIN, check=True, tool=tool)
+        for r in RULES:
+            if tool == "ip6tables" and "u32" in r:
+                continue
+            res = ipt("-A", CHAIN, *r, tool=tool)
+            if res.returncode:
+                print("hpctl: %s rule not installed (%s): %s" % (tool, " ".join(r), res.stderr.strip()), file=sys.stderr)
+        ipt("-I", "INPUT", "1", "-p", "tcp", "--dport", PORT, "--syn", "-j", CHAIN, check=True, tool=tool)
+
+
+def scan_status():
+    want = os.path.exists(SCANFLAG) and open(SCANFLAG).read().strip() == "on"
+    res = ipt("-nvL", CHAIN)
+    hooked = ipt("-C", "INPUT", "-p", "tcp", "--dport", PORT, "--syn", "-j", CHAIN).returncode == 0
+    print("configured: %s   active: %s" % ("on" if want else "off", "yes" if hooked and res.returncode == 0 else "NO"))
+    if res.returncode == 0:
+        print(res.stdout.rstrip())
+
+
+def ctl(req):
+    s = socket.socket(socket.AF_UNIX)
+    try:
+        s.connect(CTL)
+    except OSError as e:
+        die("cannot reach hp-shelld (%s)" % e)
+    s.sendall((json.dumps(req) + "\n").encode())
+    buf = b""
+    while not buf.endswith(b"\n"):
+        b = s.recv(65536)
+        if not b:
+            break
+        buf += b
+    return json.loads(buf or b"{}")
+
+
+def die(msg):
+    sys.exit("hpctl: " + msg)
+
+
+def read_list(path):
+    try:
+        return [l.split("#")[0].strip() for l in open(path) if l.split("#")[0].strip()]
+    except FileNotFoundError:
+        return []
+
+
+def write_list(path, items):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("".join(i + "\n" for i in items))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def norm(s):
+    try:
+        n = ipaddress.ip_network(s, strict=False)
+    except ValueError:
+        die("not an ip or cidr: %r" % s)
+    return n
+
+
+def jsonl(path):
+    try:
+        for line in open(path):
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+    except FileNotFoundError:
+        return
+
+
+def fold():
+    last, order = {}, []
+    for r in jsonl(INDEX):
+        if r.get("id") not in last:
+            order.append(r["id"])
+        last[r["id"]] = r
+    return [last[i] for i in order]
+
+
+def main(argv):
+    if os.geteuid() != 0:
+        die("must run as root")
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    cmd, args = argv[0], argv[1:]
+    if cmd == "sessions":
+        print("%-22s %-18s %-21s %-9s %s" % ("ID", "PEER", "START", "STATE", "DETAIL"))
+        for r in fold():
+            if r.get("state") == "probe" and "--all" not in args:
+                continue
+            st = "running" if r.get("state") == "open" else r.get("state", "?")
+            detail = r.get("origin") or r.get("reason") or ""
+            if r.get("proof"):
+                detail += "  proof=%s" % ("ok" if r["proof"].get("matched") else "FAILED")
+            if r.get("script_sha256"):
+                detail += "  script=%s" % r["script_sha256"][:12]
+            print("%-22s %-18s %-21s %-9s %s" % (r["id"], r.get("peer", "?"), r.get("start", "?"), st, detail))
+    elif cmd == "logs" and len(args) == 1:
+        m = [r for r in fold() if r["id"] == args[0] or r["id"].endswith(args[0])]
+        if len(m) != 1:
+            die("no such session" if not m else "ambiguous session id")
+        if not m[0].get("transcript"):
+            die("session %s is '%s': nothing was sent, there is no transcript" % (m[0]["id"], m[0].get("state")))
+        with open(m[0]["transcript"], "rb") as f:
+            sys.stdout.buffer.write(f.read())
+    elif cmd == "auto" and args == ["list"]:
+        print("\n".join(read_list(AUTO)))
+    elif cmd == "auto" and len(args) in (2, 3) and args[0] in ("add", "del"):
+        wide = "--wide" in args[1:]
+        target = [a for a in args[1:] if a != "--wide"]
+        if len(target) != 1:
+            die("usage: hpctl auto add|del <ip|cidr> [--wide]")
+        net = norm(target[0])
+        text = str(net.network_address) if net.num_addresses == 1 else str(net)
+        items = read_list(AUTO)
+        if args[0] == "add":
+            if net.prefixlen < (24 if net.version == 4 else 64) and not wide:
+                die("%s is a wide range. Peers on this list get a shell opened on THEIR host and the\n"
+                    "command set run in it. If that is what you want for this range, repeat with --wide." % net)
+            if text not in items:
+                items.append(text)
+        else:
+            if text not in items:
+                die("%s is not on the list" % text)
+            items.remove(text)
+        write_list(AUTO, items)
+        print("\n".join(items))
+    elif cmd == "cmd" and args == ["show"]:
+        data = open(COMMANDS, "rb").read()
+        sys.stdout.buffer.write(data)
+        print("# sha256 %s (%d bytes)" % (hashlib.sha256(data).hexdigest(), len(data)), file=sys.stderr)
+    elif cmd == "cmd" and len(args) == 2 and args[0] == "set":
+        data = open(args[1], "rb").read()
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        old_sha = "-"
+        if os.path.exists(COMMANDS):
+            old_sha = hashlib.sha256(open(COMMANDS, "rb").read()).hexdigest()
+            shutil.copy2(COMMANDS, "%s.%s.bak" % (COMMANDS, stamp))
+        tmp = COMMANDS + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, COMMANDS)
+        who = os.environ.get("SUDO_USER") or os.environ.get("USER") or "?"
+        with open(CMDLOG, "a") as f:
+            f.write("%s user=%s old_sha256=%s new_sha256=%s bytes=%d source=%s\n" % (
+                stamp, who, old_sha, hashlib.sha256(data).hexdigest(), len(data), os.path.abspath(args[1])))
+        print("commands.sh replaced: sha256 %s (%d bytes); previous kept as commands.sh.%s.bak" % (
+            hashlib.sha256(data).hexdigest(), len(data), stamp))
+    elif cmd == "exec" and len(args) == 2:
+        r = ctl({"op": "exec", "id": args[0], "command": args[1]})
+        if not r.get("ok"):
+            die(r.get("error", "failed"))
+        sys.stdout.write(r.get("output", ""))
+    elif cmd == "linger" and len(args) <= 1:
+        if args:
+            write_list(LINGER, [str(max(0, min(540, int(args[0]))))])
+        print((read_list(LINGER) or ["120"])[0])
+    elif cmd == "scanfilter" and len(args) == 1 and args[0] in ("status", "on", "off", "apply"):
+        if args[0] == "on":
+            write_list(SCANFLAG, ["on"])
+            scan_on()
+        elif args[0] == "off":
+            write_list(SCANFLAG, ["off"])
+            scan_off()
+        elif args[0] == "apply":        # boot: re-create the rules if configured on
+            if read_list(SCANFLAG) == ["on"]:
+                scan_on()
+            return
+        scan_status()
+    else:
+        die("usage error\n\n" + __doc__.strip())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

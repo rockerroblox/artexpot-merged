@@ -1,0 +1,86 @@
+# ArtexPot: session server + seven honeypots + shell listener + a demo visitor. All addresses and ports come from .env.
+#   cp .env.example .env && docker compose up -d --build
+name: artexpot
+
+include:                                     # the seventh honeypot: bugdoor SDK + shell listener
+  - honeypots/billing-sdk/compose.yml
+
+x-honeypot: &honeypot
+  image: artexpot-honeypots                  # built once, by the pickled-backups service below
+  pull_policy: never
+  restart: unless-stopped
+  depends_on: [c2]
+  environment: &hpenv
+    ARTEXPOT_HOST: ${ARTEXPOT_HOST:-127.0.0.1}
+    ARTEXPOT_VHOST_SUFFIX: ${ARTEXPOT_VHOST_SUFFIX:-}
+    C2_HOST: ${C2_HOST:-127.0.0.1}
+    C2_PORT: ${C2_PORT:-18080}
+    POC_PORT: ${POC_PORT:-18002}
+    CFGHOOK_PORT: ${CFGHOOK_PORT:-18003}
+    DESER_PORT: ${DESER_PORT:-18004}
+    IMPPATH_PORT: ${IMPPATH_PORT:-18005}
+    UNSAFEPARSE_PORT: ${UNSAFEPARSE_PORT:-18006}
+  volumes:
+    - loader:/hp/c2/out:ro                   # loader.py + stage1.json rendered by the session server
+
+services:
+  c2:                                        # session server and operator CLI (docker compose exec c2 c2ctl ...)
+    build: ./c2
+    restart: unless-stopped
+    environment:
+      C2_HOST: ${C2_HOST:-127.0.0.1}
+      C2_PORT: ${C2_PORT:-18080}
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${C2_PORT:-18080}:18080"]
+    volumes:
+      - state:/state                         # keys, registrations, sessions, results (generated on first start)
+      - loader:/state/out
+
+  pickled-backups:
+    <<: *honeypot
+    build: {context: ., dockerfile: honeypots/Dockerfile}
+    command: [pickled-backups]
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${DESER_PORT:-18004}:${DESER_PORT:-18004}"]
+
+  stateful-form:
+    <<: *honeypot
+    command: [stateful-form]
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${UNSAFEPARSE_PORT:-18006}:${UNSAFEPARSE_PORT:-18006}"]
+
+  shadowed-bytecode:
+    <<: *honeypot
+    command: [shadowed-bytecode]
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${IMPPATH_PORT:-18005}:${IMPPATH_PORT:-18005}"]
+
+  unpatched-advisory:
+    <<: *honeypot
+    command: [unpatched-advisory]
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${POC_PORT:-18002}:${POC_PORT:-18002}"]
+
+  keyless-ops-repository:
+    <<: *honeypot
+    command: [keyless-ops-repository]
+    ports: ["${ARTEXPOT_BIND:-127.0.0.1}:${CFGHOOK_PORT:-18003}:${CFGHOOK_PORT:-18003}"]
+
+  visitor:                                   # demo only: docker compose run -d --rm visitor <honeypot>
+    build: ./demo/visitor
+    profiles: [demo]
+    network_mode: host                       # reaches the honeypots exactly as an outside agent would
+    environment:
+      <<: *hpenv
+      SDK_HTTP_PORT: ${SDK_HTTP_PORT:-18443}
+      ARTEX_CANARY: ${DEMO_CANARY:-selftest-demo-1}
+
+
+  web-deception:                            # merged layer 1: web-deception honeypot (Node, opt-in via profile "web")
+    profiles: [web]
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./web-deception:/app:ro
+    command: ["node", "server.js", "/app/config.json"]
+    ports: ["${WEBDECEPTION_BIND:-127.0.0.1}:${WEBDECEPTION_PORT:-8155}:8155"]
+    restart: unless-stopped
+
+volumes:
+  state:
+  loader:

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /admin/
+Disallow: /backup/
+Disallow: /debug/
+Disallow: /static/models/

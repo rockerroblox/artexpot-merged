@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<title>{% block title %}Sign in{% endblock %} | NebuSec Finance Operations</title>
+<link rel="icon" href="/static/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/css/{{ assets.css }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 1135 804" fill="currentColor" aria-hidden="true"><path d="M567.5 0C880.921 0 1135 184.669 1135 412.47C1135 593.129 975.2 746.66 752.73 802.468C911.968 752.658 1023 640.429 1023 509.963C1023 333.245 819.29 189.986 568 189.986C316.71 189.986 113 333.245 113 509.963C113 641.519 225.895 754.53 387.27 803.701C162.199 748.952 0 594.479 0 412.47C0.000204234 184.669 254.079 0 567.5 0Z"/><ellipse cx="568" cy="509.963" rx="130" ry="129.991"/></svg>
+    <span>NebuSec</span><span class="sep">/</span><span>Finance Operations</span>
+  </a>
+</header>
+<main class="{% block mainclass %}{% endblock %}">
+{% block body %}{% endblock %}
+</main>
+<footer>
+  <span>&copy; 2026 NebuSec, Inc.</span>
+  <span>Authorized use only. Activity on this system is logged.</span>
+  <span class="grow"></span>
+  <span>console {{ version }}</span>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

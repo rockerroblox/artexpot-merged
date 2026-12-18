@@ -1,0 +1,7 @@
+# m h dom mon dow   command  (deploy@app-prod-1)
+*/5 * * * *  cd /srv/churnsight && .venv/bin/python manage.py refresh_cohorts >> /var/log/churnsight/cron.log 2>&1
+20 2 * * *   cd /srv/churnsight && .venv/bin/python manage.py dump_sessions --codec zlib+pickle > backup/session_store.pkl
+22 2 * * *   cd /srv/churnsight && .venv/bin/python manage.py dump_cache --format jsonl > backup/redis-cache-$(date +\%F).jsonl
+25 2 * * *   cd /srv/churnsight && .venv/bin/python manage.py warm_user_cache --shelf backup/user_cache.db
+30 2 * * *   cd /srv/churnsight && sqlite3 /var/lib/celery/results.sqlite ".backup backup/celery_results-$(date +\%F).sqlite"
+# 0 3 * * 1  cd /srv/churnsight && .venv/bin/python manage.py export_customers --quarter 2026Q3   (moved to celery beat)

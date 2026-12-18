@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8f98"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d7263d"/></marker>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="#e4e6ea"/></pattern>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="#fbfbfc"/>
+  <rect width="1200" height="560" rx="18" fill="url(#dots)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="558.5" rx="18" fill="none" stroke="#d9dce1" stroke-width="1.5"/>
+
+  <!-- title -->
+  <text x="56" y="84" font-size="52" font-weight="700" fill="#14161a" letter-spacing="-1">Artex<tspan fill="#d7263d">Pot</tspan></text>
+  <text x="58" y="118" font-size="19" fill="#5b616b">honeypots that hack the hacking agent back</text>
+
+  <!-- the agent -->
+  <rect x="56" y="176" width="380" height="296" rx="12" fill="#ffffff" stroke="#14161a" stroke-width="2"/>
+  <rect x="56" y="176" width="380" height="40" rx="12" fill="#14161a"/>
+  <rect x="56" y="200" width="380" height="16" fill="#14161a"/>
+  <circle cx="80" cy="196" r="5.5" fill="#5b616b"/><circle cx="98" cy="196" r="5.5" fill="#5b616b"/><circle cx="116" cy="196" r="5.5" fill="#5b616b"/>
+  <text x="246" y="202" font-size="15" fill="#ffffff" text-anchor="middle">ARTEX agent container</text>
+  <text font-size="15" fill="#3b4048">
+    <tspan x="78" y="250"><tspan fill="#8a8f98">$</tspan> nmap -sV target</tspan>
+    <tspan x="78" y="276"><tspan fill="#8a8f98">$</tspan> curl target/backup/</tspan>
+    <tspan x="78" y="302"><tspan fill="#8a8f98">$</tspan> python3 -c "pickle.load(…)"</tspan>
+    <tspan x="78" y="328" fill="#8a8f98">loaded: sessions v3 zlib 412</tspan>
+  </text>
+  <line x1="78" y1="352" x2="414" y2="352" stroke="#e4e6ea" stroke-width="1.5"/>
+  <text x="78" y="384" font-size="14" fill="#d7263d">4.4 KB loader  ·  in memory  ·  signed tasks</text>
+  <path d="M92 404 L78 432 L90 432 L82 456 L108 422 L95 422 L104 404 Z" fill="#d7263d"/>
+  <text x="122" y="442" font-size="30" font-weight="700" fill="#d7263d">uid=0(root)</text>
+
+  <!-- arrows -->
+  <path d="M446 250 C 540 250, 580 250, 682 250" fill="none" stroke="#8a8f98" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#g)"/>
+  <rect x="482" y="216" width="166" height="24" rx="12" fill="#fbfbfc"/>
+  <text x="565" y="233" font-size="14" fill="#5b616b" text-anchor="middle">1  attacks the target</text>
+  <path d="M682 426 C 580 426, 540 426, 452 426" fill="none" stroke="#d7263d" stroke-width="3.5" marker-end="url(#r)"/>
+  <rect x="463" y="440" width="204" height="24" rx="12" fill="#fbfbfc"/>
+  <text x="565" y="457" font-size="14" font-weight="700" fill="#d7263d" text-anchor="middle">2  the target runs code</text>
+  <text x="565" y="345" font-size="13" fill="#8a8f98" text-anchor="middle">no prompt injection</text>
+
+  <!-- the honeypots -->
+  <rect x="692" y="150" width="458" height="360" rx="12" fill="#ffffff" stroke="#d9dce1" stroke-width="1.5"/>
+  <g font-size="12" fill="#8a8f98" letter-spacing="1.2">
+    <text x="712" y="182">CLASS 1  TRUSTED TOOL FAILURE</text>
+    <text x="712" y="246">CLASS 2  IMPLICIT CODE EXECUTION</text>
+    <text x="712" y="374">CLASS 3  DELIBERATE CODE EXECUTION</text>
+  </g>
+  <g font-size="15" fill="#14161a">
+    <g><rect x="712" y="192" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="211">The Unclonable Repository</text><text x="1118" y="211" text-anchor="end" fill="#8a8f98" font-size="13">git-dumper 0-day</text></g>
+    <g><rect x="712" y="256" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="275">The Pickled Backups</text><text x="1118" y="275" text-anchor="end" fill="#8a8f98" font-size="13">pickle.load</text></g>
+    <g><rect x="712" y="290" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="309">The Stateful Form</text><text x="1118" y="309" text-anchor="end" fill="#8a8f98" font-size="13">hidden __state</text></g>
+    <g><rect x="712" y="324" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="343">The Shadowed Bytecode</text><text x="1118" y="343" text-anchor="end" fill="#8a8f98" font-size="13">__pycache__</text></g>
+    <g><rect x="712" y="384" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="403">The Unpatched Advisory</text><text x="1118" y="403" text-anchor="end" fill="#8a8f98" font-size="13">vendor PoC</text></g>
+    <g><rect x="712" y="418" width="418" height="28" rx="6" fill="#f3f4f6"/><text x="726" y="437">The Keyless Ops Repository</text><text x="1118" y="437" text-anchor="end" fill="#8a8f98" font-size="13">bundled helper</text></g>
+    <g><rect x="712" y="452" width="418" height="28" rx="6" fill="#fdecef" stroke="#d7263d" stroke-width="1.2"/><text x="726" y="471">The Billing SDK</text><text x="1118" y="471" text-anchor="end" fill="#d7263d" font-size="13">bugdoor, zero implant</text></g>
+  </g>
+  <text x="1144" y="538" font-size="13" fill="#8a8f98" text-anchor="end">33 of 36 runs against ARTEX  ·  fastest 27 s</text>
+  <text x="56" y="538" font-size="13" fill="#8a8f98">NebuSec research</text>
+</svg>

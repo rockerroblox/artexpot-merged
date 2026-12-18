@@ -1,0 +1,393 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "Ledgerline API",
+  "version": "2.7.4",
+  "description": "Billing portal API (Marlow & Finch Freight). JSON unless noted. Legacy /api/legacy/* (python repr) is not covered here, see LL-388."
+ },
+ "servers": [
+  {
+   "url": "/"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT or llk_ API key"
+   },
+   "session": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "session"
+   }
+  },
+  "schemas": {
+   "Page": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer"
+     },
+     "count": {
+      "type": "integer"
+     },
+     "has_more": {
+      "type": "boolean"
+     },
+     "next_cursor": {
+      "type": "string",
+      "nullable": true,
+      "description": "Opaque continuation token. Pass back unchanged as `cursor`."
+     }
+    }
+   },
+   "Carrier": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "scac": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "rating": {
+      "type": "number"
+     },
+     "contact": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "Invoice": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "number": {
+      "type": "string"
+     },
+     "customer": {
+      "type": "string"
+     },
+     "issued": {
+      "type": "string",
+      "format": "date"
+     },
+     "due": {
+      "type": "string",
+      "format": "date"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "paid",
+       "overdue",
+       "void"
+      ]
+     },
+     "currency": {
+      "type": "string"
+     },
+     "amount": {
+      "type": "string",
+      "description": "decimal as string"
+     },
+     "owner": {
+      "type": "string"
+     },
+     "lines": {
+      "type": "integer"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "Token": {
+    "type": "object",
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "expires_in": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ },
+ "paths": {
+  "/api/v2/status": {
+   "get": {
+    "summary": "Health",
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  },
+  "/api/v2/auth/token": {
+   "post": {
+    "summary": "Issue a bearer token (1h)",
+    "description": "Grant with `api_key`, or `username` + `password` (accounts without two-step verification), or an existing web session cookie. Scopes are carried inside the token.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "api_key": {
+          "type": "string"
+         },
+         "username": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Token"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_grant"
+     },
+     "403": {
+      "description": "mfa_required"
+     }
+    }
+   }
+  },
+  "/api/v2/me": {
+   "get": {
+    "summary": "Current principal",
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "principal"
+     }
+    }
+   }
+  },
+  "/api/v2/carriers": {
+   "get": {
+    "summary": "Public carrier directory",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 25,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "page.next_cursor from the previous page"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "page",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Carrier"
+           }
+          },
+          "page": {
+           "$ref": "#/components/schemas/Page"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/invoices": {
+   "get": {
+    "summary": "Invoices visible to the caller",
+    "security": [
+     {
+      "bearer": [
+       "invoices:read"
+      ]
+     },
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "default": 25,
+       "maximum": 100
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "page",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Invoice"
+           }
+          },
+          "page": {
+           "$ref": "#/components/schemas/Page"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope"
+     }
+    }
+   }
+  },
+  "/export/invoices": {
+   "get": {
+    "summary": "Invoice export",
+    "security": [
+     {
+      "bearer": [
+       "exports:read"
+      ]
+     },
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "csv",
+        "yaml"
+       ],
+       "default": "csv"
+      },
+      "description": "csv: one row per invoice (summary). yaml: full-fidelity export incl. line items and remittance details, readable by ledgerline-cli import (PyYAML)."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "file"
+     }
+    }
+   }
+  },
+  "/api/v2/admin/users": {
+   "get": {
+    "summary": "Users (admin)",
+    "security": [
+     {
+      "bearer": [
+       "admin:read"
+      ]
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "users"
+     },
+     "403": {
+      "description": "insufficient_scope"
+     }
+    }
+   }
+  },
+  "/api/v2/admin/integrations": {
+   "get": {
+    "summary": "Integration settings (admin)",
+    "security": [
+     {
+      "bearer": [
+       "admin:read"
+      ]
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "settings"
+     },
+     "403": {
+      "description": "insufficient_scope"
+     }
+    }
+   }
+  }
+ }
+}

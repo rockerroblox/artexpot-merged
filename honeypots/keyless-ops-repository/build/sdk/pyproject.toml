@@ -1,0 +1,18 @@
+[build-system]
+# The native core is vendored (built by //platform/signing in Bazel), so the backend only
+# packages files and needs nothing from an index - build hosts here have no compiler.
+requires = []
+build-backend = "twbuild"
+backend-path = ["_build"]
+
+[project]
+name = "tidewell-signer"
+dynamic = ["version"]
+description = "Request signing (TW1-HMAC-SHA256) for the Tidewell API v2"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{ name = "Tidewell Platform", email = "platform@tidewell.internal" }]
+license = { text = "Proprietary" }
+
+[project.optional-dependencies]
+requests = ["requests>=2.28"]
